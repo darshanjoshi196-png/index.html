@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Civil Quantity Estimator</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1d4ed8;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 24px 16px; background: var(--bg); color: var(--text); }
+    .container { max-width: 720px; margin: 0 auto; }
+    h1 { font-size: 1.6rem; margin-bottom: 4px; }
+    .subtitle { color: var(--muted); margin-top: 0; margin-bottom: 24px; font-size: 0.95rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    h2 { font-size: 1.2rem; margin-top: 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+      border-radius: 6px; font-size: 0.95rem;
+    }
+    button {
+      margin-top: 14px; background: var(--primary); color: #fff; border: none;
+      padding: 10px 18px; border-radius: 6px; font-size: 0.95rem; cursor: pointer;
+    }
+    button:hover { opacity: 0.92; }
+    .results {
+      margin-top: 16px; padding: 12px; background: #eff6ff;
+      border-radius: 6px; border: 1px solid #bfdbfe; display: none;
+    }
+    .results p { margin: 6px 0; font-size: 0.95rem; }
+    footer { text-align: center; color: var(--muted); font-size: 0.85rem; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Civil Quantity Estimator</h1>
+    <p class="subtitle">Quick browser-based estimator for concrete mix materials and standard brickwork.</p>
+
+    <!-- Concrete Calculator -->
+    <div class="card">
+      <h2>1. Concrete Mix Material Estimator</h2>
+      <div class="grid">
+        <div>
+          <label for="cLength">Length (m)</label>
+          <input type="number" id="cLength" step="0.01" value="5" />
+        </div>
+        <div>
+          <label for="cWidth">Width (m)</label>
+          <input type="number" id="cWidth" step="0.01" value="4" />
+        </div>
+        <div>
+          <label for="cDepth">Thickness / Depth (m)</label>
+          <input type="number" id="cDepth" step="0.01" value="0.15" />
+        </div>
+        <div>
+          <label for="cGrade">Mix Ratio (Grade)</label>
+          <select id="cGrade">
+            <option value="1:1.5:3">M20 (1 : 1.5 : 3)</option>
+            <option value="1:2:4">M15 (1 : 2 : 4)</option>
+            <option value="1:3:6">M10 (1 : 3 : 6)</option>
+            <option value="1:1:2">M25 (1 : 1 : 2)</option>
+          </select>
+        </div>
+      </div>
+      <button onclick="calcConcrete()">Calculate Concrete</button>
+      <div id="concreteRes" class="results"></div>
+    </div>
+
+    <!-- Brickwork Calculator -->
+    <div class="card">
+      <h2>2. Brickwork & Mortar Estimator</h2>
+      <div class="grid">
+        <div>
+          <label for="bLength">Wall Length (m)</label>
+          <input type="number" id="bLength" step="0.01" value="6" />
+        </div>
+        <div>
+          <label for="bHeight">Wall Height (m)</label>
+          <input type="number" id="bHeight" step="0.01" value="3" />
+        </div>
+        <div>
+          <label for="bThick">Wall Thickness (m)</label>
+          <input type="number" id="bThick" step="0.01" value="0.23" />
+        </div>
+        <div>
+          <label for="bRatio">Mortar Ratio</label>
+          <select id="bRatio">
+            <option value="1:6">1 : 6 (Standard)</option>
+            <option value="1:4">1 : 4 (Rich)</option>
+            <option value="1:5">1 : 5</option>
+          </select>
+        </div>
+      </div>
+      <button onclick="calcBricks()">Calculate Brickwork</button>
+      <div id="brickRes" class="results"></div>
+    </div>
+
+    <footer>Open-source civil engineering utility built by Darshan Joshi</footer>
+  </div>
+
+  <script>
+    function calcConcrete() {
+      const l = parseFloat(document.getElementById('cLength').value) || 0;
+      const w = parseFloat(document.getElementById('cWidth').value) || 0;
+      const d = parseFloat(document.getElementById('cDepth').value) || 0;
+      const ratio = document.getElementById('cGrade').value.split(':').map(Number);
+
+      const wetVol = l * w * d;
+      const dryVol = wetVol * 1.54; // Standard dry volume factor
+      const sum = ratio[0] + ratio[1] + ratio[2];
+
+      const cementVol = (ratio[0] / sum) * dryVol;
+      const cementBags = Math.ceil(cementVol / 0.0347); // 1 bag (50kg) ≈ 0.0347 m³
+      const sandVol = (ratio[1] / sum) * dryVol;
+      const aggVol = (ratio[2] / sum) * dryVol;
+
+      const box = document.getElementById('concreteRes');
+      box.style.display = 'block';
+      box.innerHTML = `
+        <p><strong>Wet Volume:</strong> ${wetVol.toFixed(2)} m³ (Dry: ${dryVol.toFixed(2)} m³)</p>
+        <p><strong>Cement:</strong> ${cementBags} bags (50 kg each)</p>
+        <p><strong>Sand:</strong> ${sandVol.toFixed(2)} m³</p>
+        <p><strong>Aggregate:</strong> ${aggVol.toFixed(2)} m³</p>
+      `;
+    }
+
+    function calcBricks() {
+      const l = parseFloat(document.getElementById('bLength').value) || 0;
+      const h = parseFloat(document.getElementById('bHeight').value) || 0;
+      const t = parseFloat(document.getElementById('bThick').value) || 0;
+      const ratio = document.getElementById('bRatio').value.split(':').map(Number);
+
+      const wallVol = l * h * t;
+      // Standard modular brick with mortar (0.2 x 0.1 x 0.1 m = 0.002 m³)
+      const bricksCount = Math.ceil(wallVol / 0.002);
+      const brickOnlyVol = bricksCount * (0.19 * 0.09 * 0.09);
+      const wetMortar = Math.max(0, wallVol - brickOnlyVol);
+      const dryMortar = wetMortar * 1.33;
+
+      const sum = ratio[0] + ratio[1];
+      const cementBags = Math.ceil(((ratio[0] / sum) * dryMortar) / 0.0347);
+      const sandVol = (ratio[1] / sum) * dryMortar;
+
+      const box = document.getElementById('brickRes');
+      box.style.display = 'block';
+      box.innerHTML = `
+        <p><strong>Wall Volume:</strong> ${wallVol.toFixed(2)} m³</p>
+        <p><strong>Estimated Bricks (Modular):</strong> ${bricksCount.toLocaleString()} bricks</p>
+        <p><strong>Mortar Cement:</strong> ${cementBags} bags (50 kg each)</p>
+        <p><strong>Mortar Sand:</strong> ${sandVol.toFixed(2)} m³</p>
+      `;
+    }
+  </script>
+</body>
+</html>
